@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物聯網區塊鏈碳監測 - {{ node_id }}</title>
+    <style>
+        :root {
+            --primary-color: #27ae60;
+            --secondary-color: #2980b9;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: var(--bg-color); color: #333; }
+        .container { max-width: 1000px; margin: auto; background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+
+        h1 { color: #2c3e50; border-bottom: 3px solid var(--primary-color); padding-bottom: 10px; margin-top: 0; }
+
+        /* 節點切換導覽列 */
+        .node-selector { background: #e8f4fd; padding: 15px; border-radius: 8px; margin-bottom: 25px; border-left: 5px solid var(--secondary-color); }
+        .node-link {
+            display: inline-block; padding: 8px 16px; margin-right: 10px;
+            text-decoration: none; border-radius: 20px; font-weight: bold;
+            background: white; color: var(--secondary-color); border: 1px solid var(--secondary-color);
+            transition: 0.3s;
+        }
+        .node-link:hover { background: var(--secondary-color); color: white; }
+        .node-link.active { background: var(--secondary-color); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* 表單區域 */
+        .form-section { background: #f0fff4; padding: 20px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #c6f6d5; }
+        .form-section h3 { margin-top: 0; color: #2d3748; }
+        input { padding: 10px; margin: 5px 10px 5px 0; border: 1px solid #cbd5e0; border-radius: 6px; width: 180px; }
+        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 6px; font-weight: bold; transition: 0.3s; }
+        .btn-mine { background: var(--primary-color); color: white; }
+        .btn-mine:hover { background: #219150; transform: translateY(-1px); }
+        .btn-sync { background: var(--secondary-color); color: white; width: 100%; margin-top: 10px; font-size: 1.1em; }
+        .btn-sync:hover { background: #1f6391; }
+
+        /* 表格區域 */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { border: 1px solid #e2e8f0; padding: 15px; text-align: left; }
+        th { background-color: #edf2f7; color: #4a5568; text-transform: uppercase; font-size: 0.85em; }
+        tr:hover { background-color: #fdfdfd; }
+
+        .block-index { font-weight: bold; color: var(--primary-color); font-size: 1.2em; }
+        .hash-text { font-size: 0.75em; color: #a0aec0; word-break: break-all; font-family: 'Courier New', Courier, monospace; display: block; max-width: 300px; }
+        .emission-tag { display: inline-block; background: #fffaf0; color: #dd6b20; padding: 4px 8px; border-radius: 4px; font-weight: bold; border: 1px solid #fbd38d; }
+
+        .empty-msg { text-align: center; color: #a0aec0; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 碳足跡區塊鏈追蹤系統</h1>
+
+    <div class="node-selector">
+        <strong>🎭 切換操作身份：</strong>
+        <a href="/node1" class="node-link {% if node_id == 'node1' %}active{% endif %}">節點 1</a>
+        <a href="/node2" class="node-link {% if node_id == 'node2' %}active{% endif %}">節點 2</a>
+        <a href="/node3" class="node-link {% if node_id == 'node3' %}active{% endif %}">節點 3</a>
+        <p style="font-size: 0.85em; color: #4a5568; margin: 10px 0 0 0;">
+            * 目前您正在以 <b>{{ node_id }}</b> 的身份瀏覽帳本。
+        </p>
+    </div>
+
+    <div class="form-section">
+        <h3>➕ 新增碳排放紀錄 (由 {{ node_id }} 封裝)</h3>
+        <form action="/{{ node_id }}/add" method="post">
+            <input type="text" name="machine" placeholder="機器/設施名稱" required>
+            <input type="number" name="hours" step="0.1" placeholder="運作小時" required>
+            <input type="number" name="amount" placeholder="產量/金額" required>
+            <button type="submit" class="btn-mine">⛏️ 提交並打包區塊</button>
+        </form>
+    </div>
+
+    <div style="margin-bottom: 30px;">
+        <button onclick="location.href='/{{ node_id }}/sync'" class="btn-sync">
+            🔄 啟動全網共識 (同步 Node1, Node2, Node3 數據)
+        </button>
+    </div>
+
+    <h3>🔗 區塊鏈帳本明細 ({{ node_id }})</h3>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 80px;">索引</th>
+                <th style="width: 150px;">時間</th>
+                <th>交易數據 (Transaction)</th>
+                <th>區塊雜湊連鎖 (Hash Chain)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for block in chain %}
+            <tr>
+                <td class="block-index">#{{ block.index }}</td>
+                <td style="font-size: 0.85em; color: #718096;">{{ block.timestamp }}</td>
+                <td>
+                    {% for tx in block.transactions %}
+                        <div style="margin-bottom: 5px;">
+                            <strong>{{ tx.machine }}</strong>
+                            <span class="emission-tag">{{ tx.emission }} kg CO2e</span>
+                        </div>
+                        <div style="font-size: 0.8em; color: #718096;">
+                            時數: {{ tx.hours }} hr | 數額: {{ tx.amount }}
+                        </div>
+                    {% endfor %}
+                    {% if not block.transactions %}
+                        <em style="color: #cbd5e0;">(Genesis Block - 創世區塊)</em>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-size: 0.7em; color: #4a5568;">Prev:</span>
+                    <span class="hash-text">{{ block.previous_hash }}</span>
+                    <div style="margin-top: 5px;">
+                        <span style="font-size: 0.7em; color: #4a5568;">Curr:</span>
+                        <span class="hash-text" style="color: #27ae60;">{{ block.hash }}</span>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if not chain %}
+        <div class="empty-msg">目前暫無區塊數據，請嘗試點擊同步或新增紀錄。</div>
+    {% endif %}
+</div>
+
+</body>
+</html>
